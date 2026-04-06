@@ -1,0 +1,2 @@
+# dice-game
+simplest dice
