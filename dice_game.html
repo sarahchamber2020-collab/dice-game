@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>骰盅游戏</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  min-height:100vh;display:flex;justify-content:center;align-items:center;
+  background:radial-gradient(ellipse 70% 50% at 28% 22%,#d6d6d6 0%,transparent 55%),
+    radial-gradient(ellipse 100% 100% at 55% 55%,#c2c2c2 0%,#989898 55%,#808080 100%);
+  font-family:sans-serif;
+}
+.container{text-align:center;display:flex;flex-direction:column;align-items:center;gap:40px}
+
+.cup{
+  position:relative;width:280px;height:290px;
+  transform:perspective(900px) rotateX(22deg);
+  transform-style:preserve-3d;
+}
+.shadow{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);width:290px;height:44px;background:radial-gradient(ellipse 55% 50% at 50% 50%,rgba(0,0,0,.42) 0%,rgba(0,0,0,.18) 42%,transparent 68%);border-radius:50%;filter:blur(5px);pointer-events:none}
+.lid{width:210px;height:205px;position:absolute;left:50%;top:0;transform:translateX(-50%);border-radius:105px 105px 8px 8px;background:radial-gradient(ellipse 62% 48% at 32% 26%,#4c4c4c 0%,#2c2c2c 38%,#1a1a1a 65%,#111 100%);border:1.5px solid #3c3c3c;box-shadow:inset -4px -6px 18px rgba(0,0,0,.65),inset 3px 3px 12px rgba(255,255,255,.07),4px 10px 32px rgba(0,0,0,.58);transition:transform .52s cubic-bezier(.34,1.3,.64,1);z-index:2;overflow:hidden}
+.lid.open{transform:translateX(-50%) translateY(-230px) rotate(-5deg)}
+.lid::before{content:'';position:absolute;top:12px;left:22px;width:55px;height:115px;background:radial-gradient(ellipse at 40% 30%,rgba(255,255,255,.13) 0%,rgba(255,255,255,.04) 45%,transparent 70%);border-radius:50%}
+.lid::after{content:'';position:absolute;top:9px;left:50%;transform:translateX(-50%);width:88px;height:26px;background:radial-gradient(ellipse,rgba(255,255,255,.1) 0%,transparent 70%);border-radius:50%}
+.base{width:250px;height:78px;position:absolute;bottom:0;left:50%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse 68% 58% at 36% 34%,#383838 0%,#222 45%,#141414 72%,#0e0e0e 100%);border:1.5px solid #363636;box-shadow:inset 0 7px 20px rgba(0,0,0,.72),0 10px 30px rgba(0,0,0,.48),6px 14px 26px rgba(0,0,0,.38);overflow:hidden}
+.base::before{content:'';position:absolute;top:6px;left:28%;width:44%;height:14px;background:radial-gradient(ellipse,rgba(255,255,255,.07) 0%,transparent 70%);border-radius:50%}
+
+.dice-area{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:240px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;padding:4px 6px;z-index:3;opacity:0;transition:opacity .35s .15s}
+.dice-area.visible{opacity:1}
+
+.die{width:38px;height:38px;flex-shrink:0;border-radius:7px;background:linear-gradient(145deg,#fff 0%,#efefef 100%);border:1.5px solid #ccc;position:relative;box-shadow:inset 0 1px 2px rgba(255,255,255,.9),2px 3px 7px rgba(0,0,0,.45)}
+.die.rolling{animation:dr .5s ease}
+@keyframes dr{
+  0%{transform:rotate(0)scale(1)}20%{transform:rotate(-18deg)scale(.88)}
+  45%{transform:rotate(22deg)scale(1.08)}65%{transform:rotate(-10deg)scale(.96)}
+  82%{transform:rotate(5deg)scale(1.02)}100%{transform:rotate(0)scale(1)}
+}
+.pip{position:absolute;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#333 0%,#111 100%);box-shadow:0 1px 2px rgba(0,0,0,.5);transform:translate(-50%,-50%)}
+.pip.red{background:radial-gradient(circle at 35% 30%,#e74c3c 0%,#a00 100%)}
+
+.controls{display:flex;align-items:center;gap:8px}
+button{
+  border:none;border-radius:10px;font-size:14px;font-weight:500;cursor:pointer;
+  outline:none;font-family:sans-serif;
+  transition:transform .08s,box-shadow .08s,filter .08s;
+  color:#333;
+  background:linear-gradient(180deg,#ffffff 0%,#e8e8e8 100%);
+  border:1px solid #c0c0c0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,1),0 3px 0 #aaa,0 5px 12px rgba(0,0,0,.2);
+}
+button:hover{filter:brightness(1.04)}
+button:active{transform:translateY(2px) !important;box-shadow:inset 0 2px 4px rgba(0,0,0,.12),0 1px 0 #aaa !important}
+.btn-cover{padding:11px 20px}
+.btn-main{padding:11px 22px;font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px}
+.btn-adj{padding:11px 18px;font-size:18px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="cup" id="cup">
+    <div class="lid" id="lid"></div>
+    <div class="base"></div>
+    <div class="shadow"></div>
+    <div class="dice-area" id="diceArea"></div>
+  </div>
+  <div class="controls">
+    <button class="btn-cover" onclick="toggleLid()">开/关盖</button>
+    <button class="btn-main" onclick="shakeDice()">🎲 摇一摇</button>
+    <button class="btn-adj" onclick="addDice()">＋</button>
+    <button class="btn-adj" onclick="removeDice()">－</button>
+  </div>
+</div>
+
+<script>
+const PIP_POS={
+  1:[[50,50]],
+  2:[[25,25],[75,75]],
+  3:[[25,25],[50,50],[75,75]],
+  4:[[25,25],[75,25],[25,75],[75,75]],
+  5:[[25,25],[75,25],[50,50],[25,75],[75,75]],
+  6:[[25,22],[75,22],[25,50],[75,50],[25,78],[75,78]]
+};
+let diceValues=[1,2,3],lidOpen=false;
+function pipHTML(n){return(PIP_POS[n]||[]).map(([l,t])=>`<div class="pip${n===1?' red':''}" style="left:${l}%;top:${t}%"></div>`).join('')}
+function renderDice(rolling){
+  const area=document.getElementById('diceArea');area.innerHTML='';
+  diceValues.forEach(v=>{const d=document.createElement('div');d.className='die'+(rolling?' rolling':'');d.innerHTML=pipHTML(v);area.appendChild(d)});
+}
+function toggleLid(){lidOpen=!lidOpen;document.getElementById('lid').classList.toggle('open',lidOpen);document.getElementById('diceArea').classList.toggle('visible',lidOpen)}
+function shakeDice(){
+  diceValues=diceValues.map(()=>Math.floor(Math.random()*6)+1);renderDice(true);
+  if(!lidOpen){const cup=document.getElementById('cup');const steps=[-6,9,-7,8,-4,5,-2,0];let i=0;const iv=setInterval(()=>{cup.style.marginLeft=(steps[i]||0)+'px';if(++i>=steps.length){clearInterval(iv);cup.style.marginLeft='0';}},54)}
+}
+function addDice(){if(diceValues.length<10){diceValues.push(Math.floor(Math.random()*6)+1);renderDice(false)}}
+function removeDice(){if(diceValues.length>1){diceValues.pop();renderDice(false)}}
+renderDice(false);
+</script>
+</body>
+</html>
